@@ -9,6 +9,15 @@ import {
 	type Component,
 } from 'solid-js';
 import {
+	ANNOTATION_FILLS,
+	computeArrowGeometry,
+	toggleArrow,
+	toggleSquareMark,
+	type AnnotationColor,
+	type BoardArrow,
+	type SquareMark,
+} from '../../features/chess/annotations';
+import {
 	DEFAULT_TIME_CONTROL_ID,
 	TIME_CONTROLS,
 	evalToWhitePercent,
@@ -159,6 +168,11 @@ export const ChessGame: Component = () => {
 	const [manualEnd, setManualEnd] = createSignal<ManualEnd | null>(null);
 	const [muted, setMuted] = createSignal(false);
 	const [pieceSet, setPieceSet] = createSignal<PieceSetId>(DEFAULT_PIECE_SET);
+	const [arrows, setArrows] = createSignal<BoardArrow[]>([]);
+	const [markedSquares, setMarkedSquares] = createSignal<SquareMark[]>([]);
+	const [rightDragStart, setRightDragStart] = createSignal<Square | null>(null);
+	const [rightDragHover, setRightDragHover] = createSignal<Square | null>(null);
+	const [rightDragColor, setRightDragColor] = createSignal<AnnotationColor>('amber');
 	const [glide, setGlide] = createSignal<{
 		to: Square;
 		dx: number;
@@ -306,7 +320,17 @@ export const ChessGame: Component = () => {
 		};
 
 		window.addEventListener('keydown', onKeyDown);
-		onCleanup(() => window.removeEventListener('keydown', onKeyDown));
+		const onWindowMouseUp = (e: MouseEvent) => {
+			if (e.button === 2 && rightDragStart()) {
+				setRightDragStart(null);
+				setRightDragHover(null);
+			}
+		};
+		window.addEventListener('mouseup', onWindowMouseUp);
+		onCleanup(() => {
+			window.removeEventListener('keydown', onKeyDown);
+			window.removeEventListener('mouseup', onWindowMouseUp);
+		});
 	});
 
 	onCleanup(() => {
@@ -452,6 +476,52 @@ export const ChessGame: Component = () => {
 			notebook().length > 0 &&
 			!(playerColor() === 'b' && notebook().length <= 1),
 	);
+
+	const clearAnnotations = () => {
+		if (arrows().length > 0) setArrows([]);
+		if (markedSquares().length > 0) setMarkedSquares([]);
+		setRightDragStart(null);
+		setRightDragHover(null);
+	};
+
+	const pickAnnotationColor = (e: MouseEvent, isArrow: boolean): AnnotationColor => {
+		if (e.shiftKey) return 'green';
+		if (e.altKey) return 'blue';
+		return isArrow ? 'amber' : 'aka';
+	};
+
+	const handleRightMouseDown = (square: Square, e: MouseEvent) => {
+		if (e.button !== 2) return;
+		e.preventDefault();
+		setRightDragStart(square);
+		setRightDragHover(square);
+		setRightDragColor(pickAnnotationColor(e, true));
+	};
+
+	const handleRightMouseUp = (square: Square, e: MouseEvent) => {
+		if (e.button !== 2) return;
+		const start = rightDragStart();
+		if (!start) return;
+		e.preventDefault();
+		e.stopPropagation();
+
+		if (start === square) {
+			const markColor = pickAnnotationColor(e, false);
+			setMarkedSquares((prev) => toggleSquareMark(prev, square, markColor));
+		} else {
+			const arrowColor = pickAnnotationColor(e, true);
+			setArrows((prev) => toggleArrow(prev, start, square, arrowColor));
+		}
+		setRightDragStart(null);
+		setRightDragHover(null);
+	};
+
+	const previewArrow = createMemo<BoardArrow | null>(() => {
+		const from = rightDragStart();
+		const to = rightDragHover();
+		if (!from || !to || from === to) return null;
+		return { from, to, color: rightDragColor() };
+	});
 
 	const updatePlayerName = (value: string) => {
 		const trimmed = value.slice(0, 24);
@@ -691,6 +761,7 @@ export const ChessGame: Component = () => {
 		chess.reset();
 		setPositionVersion((v) => v + 1);
 		setSelectedSquare(null);
+		clearAnnotations();
 		setLastMove(null);
 		setNotebook([]);
 		setMendCount(0);
@@ -800,6 +871,7 @@ export const ChessGame: Component = () => {
 	};
 
 	const handleSquareClick = (square: Square) => {
+		clearAnnotations();
 		if (thinking() || isFinished() || pendingPromotion()) return;
 		if (boardState().turn !== playerColor()) return;
 
@@ -824,6 +896,7 @@ export const ChessGame: Component = () => {
 
 	const handleUndoKintsugi = () => {
 		if (!canMend()) return;
+		clearAnnotations();
 		requestToken += 1;
 		engine?.stop();
 		setThinking(false);
@@ -1382,7 +1455,10 @@ export const ChessGame: Component = () => {
 							</div>
 
 							{/* Board */}
-							<div class="relative flex-1">
+							<div
+								class="relative flex-1"
+								onContextMenu={(e) => e.preventDefault()}
+							>
 								<div
 									role="grid"
 									aria-label="Tablero de ajedrez"
@@ -1403,6 +1479,8 @@ export const ChessGame: Component = () => {
 													const isLastFrom = () => lastMove()?.from === square;
 													const isLastTo = () => lastMove()?.to === square;
 													const isCheckedKing = () => checkedKingSquare() === square;
+													const markForSquare = () =>
+														markedSquares().find((m) => m.square === square) ?? null;
 													const glideForSquare = () => {
 														const g = glide();
 														return g && g.to === square ? g : null;
@@ -1414,6 +1492,12 @@ export const ChessGame: Component = () => {
 															role="gridcell"
 															aria-label={`Casilla ${square}${piece() ? `, pieza ${piece()!.color === 'w' ? 'blanca' : 'negra'} ${piece()!.type}` : ''}`}
 															onClick={() => handleSquareClick(square)}
+															onContextMenu={(e) => e.preventDefault()}
+															onMouseDown={(e) => handleRightMouseDown(square, e)}
+															onMouseEnter={() => {
+																if (rightDragStart()) setRightDragHover(square);
+															}}
+															onMouseUp={(e) => handleRightMouseUp(square, e)}
 															draggable={Boolean(
 																piece() &&
 																piece()!.color === playerColor() &&
@@ -1425,6 +1509,7 @@ export const ChessGame: Component = () => {
 																	e.preventDefault();
 																	return;
 																}
+																clearAnnotations();
 																setSelectedSquare(square);
 																e.dataTransfer?.setData('text/plain', square);
 															}}
@@ -1462,6 +1547,16 @@ export const ChessGame: Component = () => {
 																	: ''
 															}`}
 														>
+															{/* Right-click square highlight */}
+															<Show when={markForSquare()}>
+																{(m) => (
+																	<span
+																		aria-hidden="true"
+																		class="pointer-events-none absolute inset-0 z-[5]"
+																		style={{ background: ANNOTATION_FILLS[m().color].square }}
+																	/>
+																)}
+															</Show>
 															<Show when={fileIdx() === 0}>
 																<span
 																	aria-hidden="true"
@@ -1526,6 +1621,68 @@ export const ChessGame: Component = () => {
 										)}
 									</For>
 								</div>
+
+								{/* Reference arrows SVG overlay (right-click drag) */}
+								<Show when={arrows().length > 0 || previewArrow()}>
+									<svg
+										viewBox="0 0 800 800"
+										aria-hidden="true"
+										class="pointer-events-none absolute inset-0 z-30 size-full"
+									>
+										<For each={arrows()}>
+											{(arrow) => {
+												const geom = () => computeArrowGeometry(arrow.from, arrow.to, flipped());
+												return (
+													<Show when={geom()}>
+														{(g) => (
+															<g>
+																<line
+																	x1={g().x1}
+																	y1={g().y1}
+																	x2={g().x2}
+																	y2={g().y2}
+																	stroke={ANNOTATION_FILLS[arrow.color].arrow}
+																	stroke-width="18"
+																	stroke-linecap="round"
+																/>
+																<polygon
+																	points={g().headPoints}
+																	fill={ANNOTATION_FILLS[arrow.color].arrow}
+																/>
+															</g>
+														)}
+													</Show>
+												);
+											}}
+										</For>
+										<Show when={previewArrow()}>
+											{(draft) => {
+												const geom = () => computeArrowGeometry(draft().from, draft().to, flipped());
+												return (
+													<Show when={geom()}>
+														{(g) => (
+															<g opacity="0.65">
+																<line
+																	x1={g().x1}
+																	y1={g().y1}
+																	x2={g().x2}
+																	y2={g().y2}
+																	stroke={ANNOTATION_FILLS[draft().color].arrow}
+																	stroke-width="18"
+																	stroke-linecap="round"
+																/>
+																<polygon
+																	points={g().headPoints}
+																	fill={ANNOTATION_FILLS[draft().color].arrow}
+																/>
+															</g>
+														)}
+													</Show>
+												);
+											}}
+										</Show>
+									</svg>
+								</Show>
 
 								{/* Promotion modal */}
 								<Show when={pendingPromotion()}>
@@ -1878,6 +2035,12 @@ export const ChessGame: Component = () => {
 										Esc
 									</kbd>
 									abandonar / volver
+								</p>
+								<p>
+									<kbd class="mr-2 rounded-[3px] border border-b-2 border-border bg-card px-1.5 py-0.5 text-foreground">
+										Click der.
+									</kbd>
+									flechas y marcas
 								</p>
 							</div>
 						</section>

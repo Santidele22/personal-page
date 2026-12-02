@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+	computeArrowGeometry,
+	squareToCenter,
+	toggleArrow,
+	toggleSquareMark,
+} from './annotations';
+import {
 	evalToWhitePercent,
 	formatClockMs,
 	formatMoveDurationMs,
@@ -272,6 +278,38 @@ describe('clock formatting, eval bar, and opening detection', () => {
 		expect(toSpanishSan('Bb5+')).toBe('Ab5+');
 		expect(toSpanishSan('e8=Q#')).toBe('e8=D#');
 		expect(toSpanishSan('O-O')).toBe('O-O');
+	});
+});
+
+describe('right-click board annotations (arrows and square marks)', () => {
+	it('toggles arrows on and off and updates color when redrawn with a new color', () => {
+		let arrows = toggleArrow([], 'e2', 'e4', 'amber');
+		expect(arrows).toEqual([{ from: 'e2', to: 'e4', color: 'amber' }]);
+
+		// Re-drawing with different color updates color
+		arrows = toggleArrow(arrows, 'e2', 'e4', 'green');
+		expect(arrows).toEqual([{ from: 'e2', to: 'e4', color: 'green' }]);
+
+		// Re-drawing with same color removes it
+		arrows = toggleArrow(arrows, 'e2', 'e4', 'green');
+		expect(arrows).toEqual([]);
+	});
+
+	it('toggles square marks cleanly', () => {
+		let marks = toggleSquareMark([], 'f7', 'aka');
+		expect(marks).toEqual([{ square: 'f7', color: 'aka' }]);
+		marks = toggleSquareMark(marks, 'f7', 'aka');
+		expect(marks).toEqual([]);
+	});
+
+	it('maps square centers and arrow geometry for both board orientations', () => {
+		expect(squareToCenter('a8', false)).toEqual({ x: 50, y: 50 });
+		expect(squareToCenter('a8', true)).toEqual({ x: 750, y: 750 });
+		expect(computeArrowGeometry('e2', 'e2', false)).toBeNull();
+		const geom = computeArrowGeometry('e2', 'e4', false);
+		expect(geom).not.toBeNull();
+		expect(geom!.x1).toBe(450);
+		expect(geom!.y1).toBeGreaterThan(geom!.y2);
 	});
 });
 
