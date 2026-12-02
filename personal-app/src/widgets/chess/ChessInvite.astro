@@ -1,0 +1,65 @@
+---
+import { RIVALS } from '../../features/chess/rivals';
+import Reveal from '../../shared/ui/Reveal.astro';
+---
+
+<section id="partida" class="relative scroll-mt-20 border-t border-border/70" aria-labelledby="partida-invite-title">
+	<div class="mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-20">
+		<Reveal>
+			<div class="relative overflow-hidden rounded-md border border-border bg-card p-6 sm:p-10">
+				<span
+					aria-hidden="true"
+					class="pointer-events-none absolute -right-10 -bottom-12 select-none font-mincho text-[11rem] leading-none text-foreground opacity-[0.04]"
+				>
+					♞
+				</span>
+				<div class="grid items-center gap-8 lg:grid-cols-[1.3fr_1fr]">
+					<div>
+						<p class="flex items-center gap-3 font-mono text-[12px] tracking-[0.24em] text-muted-foreground uppercase">
+							<span class="hanko px-1.5 py-0.5 text-[10px] font-semibold">♞</span>
+							Una pausa en el taller
+						</p>
+						<h2 id="partida-invite-title" class="mt-3 text-balance font-mincho text-2xl font-semibold tracking-tight sm:text-3xl">
+							¿Querés jugar una partida<span class="text-aka">?</span>
+						</h2>
+						<p class="mt-3 max-w-xl text-[15px] leading-relaxed text-muted-foreground">
+							Una mesa de ajedrez a tu ritmo (con o sin reloj), corriendo 100% en tu navegador. Podés empezar contra mí (950 Elo, cicatrices a la vista) o sentarte frente a seis maestros reales de la historia.
+						</p>
+						<div class="mt-6 flex flex-wrap items-center gap-4">
+							<a
+								href="/partida"
+								class="inline-flex items-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-aka hover:text-[#fdfbf5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+							>
+								Sentarme al tablero
+								<span aria-hidden="true">→</span>
+							</a>
+							<span class="font-mono text-[12px] text-muted-foreground">
+								Sin cuenta · ritmo a elección · Stockfish local
+							</span>
+						</div>
+					</div>
+
+					<div class="rounded-md border border-border bg-background/70 p-4 sm:p-5">
+						<p class="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+							Escalera en mesa
+						</p>
+						<ul class="mt-3 space-y-2">
+							{RIVALS.map((rival) => (
+								<li class="flex items-center justify-between gap-3 text-[13px]">
+									<span class="flex items-center gap-2.5">
+										<span class="inline-flex size-6 items-center justify-center rounded-[3px] border border-border bg-card font-mono text-[10px] font-semibold text-aka">
+											{rival.monogram}
+										</span>
+										<span class="font-mincho font-medium text-foreground">{rival.name}</span>
+										<span class="hidden text-[11px] text-muted-foreground sm:inline">· {rival.era}</span>
+									</span>
+									<span class="font-mono text-[11px] text-muted-foreground">{rival.elo} Elo</span>
+								</li>
+							))}
+						</ul>
+					</div>
+				</div>
+			</div>
+		</Reveal>
+	</div>
+</section>

@@ -17,6 +17,8 @@ interface Props {
 	description?: string;
 	/** `ImageMetadata` from `astro:assets` or a plain URL string (backend heroes). */
 	image?: ImageMetadata | string;
+	/** Omit the global site footer for focused standalone rooms (e.g. `/partida`). */
+	hideFooter?: boolean;
 }
 
 /* Site meta comes from the profile while the API answers; the `site.ts`
@@ -29,7 +31,7 @@ const siteTitle = profile?.siteTitle || SITE_TITLE;
 const siteDescription = profile?.siteDescription || SITE_DESCRIPTION;
 const siteAuthor = profile?.siteAuthor || SITE_AUTHOR;
 
-const { title = siteTitle, description = siteDescription, image = FallbackImage, noindex = false } = Astro.props;
+const { title = siteTitle, description = siteDescription, image = FallbackImage, noindex = false, hideFooter = false } = Astro.props;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 ---
 
@@ -73,7 +75,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 			<main class="flex-1">
 				<slot />
 			</main>
-			<SiteFooter />
+			{!hideFooter && <SiteFooter />}
 		</div>
 	</body>
 </html>
