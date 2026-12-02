@@ -2,6 +2,7 @@
 import ProjectCard from '../../entities/project/ProjectCard.astro';
 import type { Project } from '../../entities/project/types';
 import { fetchProjectsPage } from '../../features/project/api/projects';
+import { selectTeaserCards, TEASER_POOL_LIMIT } from '../../features/project/teaser';
 import EmptyState from '../../shared/ui/EmptyState.astro';
 import Icon from '../../shared/ui/Icon.astro';
 import Reveal from '../../shared/ui/Reveal.astro';
@@ -10,18 +11,20 @@ import { transitionNameSlug } from '../../shared/lib/slug';
 import ProjectPurchaseDialog from '../../features/project/ProjectPurchaseDialog';
 import ToolsBlock from '../blog/ToolsBlock.astro';
 
-/* The landing reads the first five projects: the four-card grid plus the
-   audit project so every stored type is represented on the portada and the
-   type filter has its full facet set (projects-type-restore S6 L8). `total`
-   decides whether the «Ver todos» link has more to point at. A failed read
-   renders the empty state: the backend is the single source of truth and the
-   section never shows shipped copy (projects-type-restore L3). */
+/* The landing teaser reads the whole stored collection (the API's widest
+   page) and keeps five cards: the featured project leads and the rest follow
+   newest first (`selectTeaserCards`, projects-teaser-featured L1). Reading a
+   plain first page would show the archive's oldest five forever, so a project
+   published today never reached the portada. `total` decides whether the
+   «Ver todos» link has more to point at. A failed read renders the empty
+   state: the backend is the single source of truth and the section never
+   shows shipped copy (projects-type-restore L3). */
 const serverOrigin = Astro.url.origin;
-const page = await fetchProjectsPage(serverOrigin, 0, 5);
-const projectCards = page?.items ?? [];
-const showAllLink = page !== null && page.total > page.items.length;
+const page = await fetchProjectsPage(serverOrigin, 0, TEASER_POOL_LIMIT);
+const projectCards = selectTeaserCards(page?.items ?? []);
+const showAllLink = page !== null && page.total > projectCards.length;
 
-/* The grid pins one headline card: the featured flag, or the first card when
+/* The grid pins one headline card: the featured flag, or the newest card when
    the admin has not marked any project as featured. */
 const featured = projectCards.find((project) => project.featured) ?? projectCards[0];
 const rest = projectCards.filter((project) => project !== featured);
@@ -45,15 +48,20 @@ const showFilter = typeFacets.length > 1;
    excluded from the grid of its own view, and each variant is hidden until
    the filter script shows it. */
 type HeadlineVariant = { value: string; project: Project };
-const headlineVariants: HeadlineVariant[] = [
-	{ value: 'all', project: featured },
-	...typeFacets.map((facet) => ({
-		value: facet.value,
-		project:
-			projectCards.find((project) => project.type === facet.value && project.featured) ??
-			projectCards.find((project) => project.type === facet.value)!,
-	})),
-];
+/* Empty reads (API down, proxy misconfigured) keep the variants empty: the
+   section then renders its empty state instead of dereferencing a headline
+   card that does not exist. */
+const headlineVariants: HeadlineVariant[] = projectCards.length === 0
+	? []
+	: [
+			{ value: 'all', project: featured },
+			...typeFacets.map((facet) => ({
+				value: facet.value,
+				project:
+					projectCards.find((project) => project.type === facet.value && project.featured) ??
+					projectCards.find((project) => project.type === facet.value)!,
+			})),
+		];
 const headlineValues = [...new Set(headlineVariants.map((variant) => variant.project.name))];
 ---
 

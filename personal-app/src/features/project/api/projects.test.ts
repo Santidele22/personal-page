@@ -45,6 +45,7 @@ describe('fetchProjectsPage — paginated envelope', () => {
 		expect(getJsonMock).toHaveBeenCalledWith('/projects?offset=0&limit=4', { serverOrigin: 'https://example.test' });
 		expect(page?.total).toBe(5);
 		expect(page?.items[0]).toEqual({
+			id: 7,
 			name: 'API',
 			icon: 'wrench',
 			tagline: '',

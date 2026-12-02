@@ -82,6 +82,7 @@ function mapProjectCard(project: ApiProjectCard): Project {
 	const { type, typeLabel } = mapType(project.type);
 
 	return {
+		id: project.id,
 		name: project.name,
 		icon: PROJECT_ICONS.includes(project.icon as ProjectIcon)
 			? (project.icon as ProjectIcon)

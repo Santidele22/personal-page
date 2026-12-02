@@ -6,6 +6,8 @@ export type ProjectIcon = 'sprout' | 'feather' | 'blocks' | 'wrench';
 export type ProjectType = 'full-stack' | 'backend' | 'frontend' | 'auditoria' | 'web3' | 'sistemas' | 'juegos';
 
 export type Project = {
+	/** Stored row id: the teaser orders by it (newest first). */
+	id: number;
 	name: string;
 	icon: ProjectIcon;
 	tagline: string;
