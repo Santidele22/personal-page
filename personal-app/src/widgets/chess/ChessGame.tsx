@@ -44,18 +44,13 @@ import { StockfishWorkerEngine } from '../../features/chess/uci';
 import {
 	ChessPiece,
 	ChessSilhouette,
-	DEFAULT_PIECE_SET,
-	PIECE_SETS,
-	isPieceSetId,
 	type PieceColor,
-	type PieceSetId,
 	type PieceType,
 } from './ChessPieces';
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] as const;
 const RANKS = ['8', '7', '6', '5', '4', '3', '2', '1'] as const;
 const SESSION_KEY = 'devlog_chess_session_v1';
-const PIECE_SET_KEY = 'devlog_chess_piece_set_v1';
 const PLAYER_NAME_KEY = 'devlog_chess_player_name_v1';
 
 const PIECE_VALUES: Record<PieceType, number> = {
@@ -167,7 +162,6 @@ export const ChessGame: Component = () => {
 	const [lastBotEvalCp, setLastBotEvalCp] = createSignal<number | null>(null);
 	const [manualEnd, setManualEnd] = createSignal<ManualEnd | null>(null);
 	const [muted, setMuted] = createSignal(false);
-	const [pieceSet, setPieceSet] = createSignal<PieceSetId>(DEFAULT_PIECE_SET);
 	const [arrows, setArrows] = createSignal<BoardArrow[]>([]);
 	const [markedSquares, setMarkedSquares] = createSignal<SquareMark[]>([]);
 	const [rightDragStart, setRightDragStart] = createSignal<Square | null>(null);
@@ -275,10 +269,6 @@ export const ChessGame: Component = () => {
 	onMount(() => {
 		setSession(loadSessionRecord());
 		try {
-			const savedSet = window.localStorage.getItem(PIECE_SET_KEY);
-			if (savedSet && isPieceSetId(savedSet)) {
-				setPieceSet(savedSet);
-			}
 			const savedName = window.localStorage.getItem(PLAYER_NAME_KEY);
 			if (savedName) {
 				setPlayerName(savedName.slice(0, 24));
@@ -528,15 +518,6 @@ export const ChessGame: Component = () => {
 		setPlayerName(trimmed);
 		try {
 			window.localStorage.setItem(PLAYER_NAME_KEY, trimmed);
-		} catch {
-			// Ignore storage failures.
-		}
-	};
-
-	const selectPieceSet = (next: PieceSetId) => {
-		setPieceSet(next);
-		try {
-			window.localStorage.setItem(PIECE_SET_KEY, next);
 		} catch {
 			// Ignore storage failures.
 		}
@@ -1299,20 +1280,15 @@ export const ChessGame: Component = () => {
 						</p>
 					</div>
 
-					<div class="flex items-center gap-4">
-						<button
-							type="button"
-							onClick={() => setMuted((m) => !m)}
-							aria-pressed={muted()}
-							class="font-mono text-[11px] tracking-[0.08em] text-muted-foreground transition-colors hover:text-aka"
-							title={muted() ? 'Activar sonido del tablero' : 'Silenciar tablero'}
-						>
-							{muted() ? 'sonido: off' : 'sonido: on'}
-						</button>
-						<p class="font-mono text-[11px] tracking-[0.1em] text-muted-foreground/80">
-							ritmo {timeControl().shortLabel}
-						</p>
-					</div>
+					<button
+						type="button"
+						onClick={() => setMuted((m) => !m)}
+						aria-pressed={muted()}
+						class="font-mono text-[11px] tracking-[0.08em] text-muted-foreground transition-colors hover:text-aka"
+						title={muted() ? 'Activar sonido del tablero' : 'Silenciar tablero'}
+					>
+						{muted() ? 'sonido: off' : 'sonido: on'}
+					</button>
 				</header>
 
 				{/* 3-column desk */}
@@ -1599,7 +1575,7 @@ export const ChessGame: Component = () => {
 																				: undefined
 																		}
 																	>
-																		<ChessPiece type={p().type} color={p().color} pieceSet={pieceSet()} />
+																		<ChessPiece type={p().type} color={p().color} />
 																	</span>
 																)}
 															</Show>
@@ -1704,7 +1680,7 @@ export const ChessGame: Component = () => {
 																class="flex aspect-square items-center justify-center rounded-sm border border-border bg-secondary transition-colors hover:border-aka hover:bg-card"
 																aria-label={`Coronar a ${pt}`}
 															>
-																<ChessPiece type={pt} color={promo().color} pieceSet={pieceSet()} class="size-9" />
+																<ChessPiece type={pt} color={promo().color} class="size-9" />
 															</button>
 														)}
 													</For>
@@ -1860,34 +1836,6 @@ export const ChessGame: Component = () => {
 									<kbd class="font-mono text-[10px] text-muted-foreground/75">Esc</kbd>
 								</button>
 							</div>
-
-							<div class="mt-3.5 border-t border-border pt-3">
-								<p class="font-mono text-[9.5px] tracking-[0.2em] text-muted-foreground uppercase">
-									Estilo de piezas
-								</p>
-								<div class="mt-2 grid grid-cols-2 gap-1.5" role="group" aria-label="Estilo de piezas">
-									<For each={PIECE_SETS}>
-										{(opt) => {
-											const active = () => pieceSet() === opt.id;
-											return (
-												<button
-													type="button"
-													aria-pressed={active()}
-													onClick={() => selectPieceSet(opt.id)}
-													class={`rounded-[3px] border px-2 py-1.5 text-left font-mono text-[10.5px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aka ${
-														active()
-															? 'border-aka bg-aka/12 font-semibold text-foreground'
-															: 'border-border bg-background/40 text-muted-foreground hover:border-muted-foreground hover:text-foreground'
-													}`}
-												>
-													<span class="block leading-tight">{opt.label}</span>
-													<span class="block text-[9px] text-muted-foreground/80">{opt.note}</span>
-												</button>
-											);
-										}}
-									</For>
-								</div>
-							</div>
 						</section>
 
 						<section>
@@ -1985,7 +1933,7 @@ export const ChessGame: Component = () => {
 											}
 										>
 											<For each={playerCapturedPieces()}>
-												{(pt) => <ChessPiece type={pt} color={botColor()} pieceSet={pieceSet()} class="size-5" />}
+												{(pt) => <ChessPiece type={pt} color={botColor()} class="size-5" />}
 											</For>
 										</Show>
 									</div>
@@ -2004,7 +1952,7 @@ export const ChessGame: Component = () => {
 											}
 										>
 											<For each={rivalCapturedPieces()}>
-												{(pt) => <ChessPiece type={pt} color={playerColor()} pieceSet={pieceSet()} class="size-5" />}
+												{(pt) => <ChessPiece type={pt} color={playerColor()} class="size-5" />}
 											</For>
 										</Show>
 									</div>

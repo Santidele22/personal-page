@@ -2,42 +2,21 @@ import type { Component } from 'solid-js';
 
 export type PieceType = 'p' | 'n' | 'b' | 'r' | 'q' | 'k';
 export type PieceColor = 'w' | 'b';
-export type PieceSetId = 'maestro' | 'merida' | 'staunty' | 'california';
-
-export interface PieceSetOption {
-	id: PieceSetId;
-	label: string;
-	note: string;
-}
-
-export const DEFAULT_PIECE_SET: PieceSetId = 'maestro';
-
-export const PIECE_SETS: readonly PieceSetOption[] = [
-	{ id: 'maestro', label: 'Maestro', note: 'moderno' },
-	{ id: 'merida', label: 'Merida', note: 'clásico' },
-	{ id: 'staunty', label: 'Staunty', note: 'esculpido' },
-	{ id: 'california', label: 'California', note: 'limpio' },
-];
-
-export function isPieceSetId(value: string): value is PieceSetId {
-	return PIECE_SETS.some((s) => s.id === value);
-}
 
 interface ChessPieceProps {
 	type: PieceType;
 	color: PieceColor;
-	pieceSet?: PieceSetId;
 	class?: string;
 }
 
 /**
- * Renders an open-source Lichess SVG chess piece from `/chess/pieces/{set}/`.
+ * Renders the open-source Lichess Maestro SVG chess piece from `/chess/pieces/maestro/`.
  * `draggable={false}` and `pointer-events-none` ensure drag-and-drop stays
  * owned by the parent square button.
  */
 export const ChessPiece: Component<ChessPieceProps> = (props) => {
 	const src = () =>
-		`/chess/pieces/${props.pieceSet ?? DEFAULT_PIECE_SET}/${props.color}${props.type.toUpperCase()}.svg`;
+		`/chess/pieces/maestro/${props.color}${props.type.toUpperCase()}.svg`;
 
 	return (
 		<img
