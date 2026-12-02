@@ -24,12 +24,10 @@
     "@neondatabase/auth": "0.7.0-beta",
     "astro": "^7.4.0",
     "better-auth": "1.7.10",
-    "chess.js": "^1.4.0",
     "marked": "^18.1.1",
     "sanitize-html": "^2.18.1",
     "sharp": "^0.35.0",
-    "solid-js": "^1.9.17",
-    "stockfish": "^19.0.1"
+    "solid-js": "^1.9.17"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",

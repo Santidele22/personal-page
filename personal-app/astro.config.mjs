@@ -65,15 +65,11 @@ export default defineConfig({
 				// `data:` is the washi paper noise texture (an inline SVG in global.css).
 				"img-src 'self' https: data:",
 				"font-src 'self'",
-				// Stockfish WASM runs in a same-origin Web Worker under `/stockfish/`.
-				"worker-src 'self'",
 				"base-uri 'self'",
 				"form-action 'self'",
 			],
 			scriptDirective: {
-				// `'wasm-unsafe-eval'` permits WebAssembly compilation (Stockfish on `/partida`)
-				// without relaxing JavaScript `eval`.
-				resources: ["'self'", "'wasm-unsafe-eval'"],
+				resources: ["'self'"],
 				hashes: [
 					'sha256-4j2Fjb5t5epKsFGmCGFD0NPY/2JEZi9pUW8KeCytZFk=',
 					'sha256-VmEf2BGdqVUwcvyhTyarJo/bY7DNqS2+T2sz4IO/kbw=',
